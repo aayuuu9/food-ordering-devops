@@ -1,0 +1,11 @@
+Flask
+Flask-SQLAlchemy
+psycopg2-binary==2.9.13
+python-dotenv
+pytest
+prometheus-client
+gunicorn==22.0.0
+Flask==3.0.3
+pytest==8.2.2
+pytest-cov==5.0.0
+SQLAlchemy==2.0.36

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Menu</h2>
+{% if user %}<form method="post" action="{{ url_for('main.place_order') }}">{% endif %}
+{% for i in items %}
+  <div class="card">
+    <div><strong>{{ i.name }}</strong> &ndash; ₹{{ '%.2f'|format(i.price) }}<br><small>{{ i.description }}</small></div>
+    {% if user %}<input type="number" min="0" value="0" name="qty_{{ i.id }}">{% endif %}
+    {% if user and user.is_admin %}
+      <button form="del{{ i.id }}" type="submit">Delete</button>
+    {% endif %}
+  </div>
+{% else %}
+  <p>No items yet.</p>
+{% endfor %}
+{% if user %}{% if items %}<button type="submit">Place order</button>{% endif %}</form>{% endif %}
+
+{% if user and user.is_admin %}
+  {% for i in items %}
+    <form id="del{{ i.id }}" method="post" action="{{ url_for('main.admin_delete_item', item_id=i.id) }}"></form>
+  {% endfor %}
+  <h3>Add menu item</h3>
+  <form class="stack" method="post" action="{{ url_for('main.admin_add_item') }}">
+    <input name="name" placeholder="Name" required>
+    <input name="description" placeholder="Description">
+    <input name="price" type="number" step="0.01" placeholder="Price" required>
+    <button type="submit">Add</button>
+  </form>
+{% endif %}
+{% if not user %}<p><a href="{{ url_for('main.login') }}">Log in</a> to order.</p>{% endif %}
+{% endblock %}

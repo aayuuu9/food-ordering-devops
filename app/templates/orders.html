@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>My Orders</h2>
+{% for o in orders %}
+  <div class="card">
+    <div>
+      <strong>Order #{{ o.id }}</strong> &ndash; {{ o.status }}<br>
+      {% for i in o.items %}<small>{{ i.quantity }} × {{ i.name }}</small><br>{% endfor %}
+    </div>
+    <strong>₹{{ '%.2f'|format(o.total) }}</strong>
+  </div>
+{% else %}
+  <p>No orders yet.</p>
+{% endfor %}
+{% endblock %}
