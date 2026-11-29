@@ -1,0 +1,6 @@
+---
+- name: Configure Application
+  hosts: local
+  become: false
+  roles:
+    - config

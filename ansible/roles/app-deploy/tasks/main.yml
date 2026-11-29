@@ -1,0 +1,68 @@
+---
+- name: Pull PostgreSQL image
+  community.docker.docker_image:
+    name: "postgres:16-alpine"
+    source: pull
+  become: true
+
+- name: Pull food ordering app image
+  community.docker.docker_image:
+    name: "aayuuu9/food-ordering:latest"
+    source: pull
+  become: true
+
+- name: Create Docker network
+  community.docker.docker_network:
+    name: food-network
+    state: present
+  become: true
+
+- name: Create PostgreSQL volume
+  community.docker.docker_volume:
+    name: pgdata
+    state: present
+  become: true
+
+- name: Run PostgreSQL container
+  community.docker.docker_container:
+    name: food-ordering-db
+    image: "postgres:16-alpine"
+    state: started
+    restart_policy: unless-stopped
+    networks:
+      - name: food-network
+    ports:
+      - "5432:5432"
+    env:
+      POSTGRES_USER: "food"
+      POSTGRES_PASSWORD: "food"
+      POSTGRES_DB: "fooddb"
+    volumes:
+      - "pgdata:/var/lib/postgresql/data"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U food -d fooddb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  become: true
+
+- name: Run food ordering app container
+  community.docker.docker_container:
+    name: food-ordering-app
+    image: "aayuuu9/food-ordering:latest"
+    state: started
+    restart_policy: unless-stopped
+    networks:
+      - name: food-network
+    ports:
+      - "5000:5000"
+    env:
+      DATABASE_URL: "postgresql+psycopg2://food:food@food-ordering-db:5432/fooddb"
+      SECRET_KEY: "change-me-in-k8s-secret"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+  become: true
