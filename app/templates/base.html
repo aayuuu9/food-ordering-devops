@@ -20,7 +20,7 @@
 </head>
 <body>
   <nav>
-    <a class="brand" href="{{ url_for('main.index') }}">Food Ordering</a>
+    <a class="brand" href="{{ url_for('main.index') }}">Foodie Express</a>
     {% if user %}
       <a href="{{ url_for('main.my_orders') }}">My Orders</a>
       <span>{{ user.username }}{% if user.is_admin %} (admin){% endif %}</span>
