@@ -2,7 +2,7 @@ terraform {
   required_providers {
     docker = {
       source  = "kreuzwerker/docker"
-      version = "~> 2.0"
+      version = "3.6.2"
     }
   }
 }
@@ -14,7 +14,7 @@ resource "docker_image" "this" {
 
 resource "docker_container" "this" {
   name  = var.container_name
-  image = docker_image.this.latest
+  image = docker_image.this.image_id
 
   ports {
     internal = var.internal_port
@@ -23,18 +23,24 @@ resource "docker_container" "this" {
 
   env = var.environment
 
-  volumes {
-    host_path      = var.volume_host_path
-    container_path = var.volume_container_path
-    read_only      = false
+  dynamic "volumes" {
+    for_each = var.volume_host_path != "" ? [1] : []
+    content {
+      host_path      = var.volume_host_path
+      container_path = var.volume_container_path
+      read_only      = false
+    }
   }
 
-  healthcheck {
-    test        = ["CMD", "curl", "-f", "http://localhost:${var.internal_port}/health"]
-    interval    = 30
-    timeout     = 10
-    retries     = 3
-    start_period = 10
+  dynamic "healthcheck" {
+    for_each = var.healthcheck_enabled ? [1] : []
+    content {
+      test        = var.healthcheck_test
+      interval    = var.healthcheck_interval
+      timeout     = var.healthcheck_timeout
+      retries     = var.healthcheck_retries
+      start_period = var.healthcheck_start_period
+    }
   }
 
   restart = "unless-stopped"

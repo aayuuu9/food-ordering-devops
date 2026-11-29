@@ -49,3 +49,39 @@ variable "volume_name" {
   type        = string
   default     = ""
 }
+
+variable "healthcheck_enabled" {
+  description = "Whether to enable healthcheck"
+  type        = bool
+  default     = false
+}
+
+variable "healthcheck_test" {
+  description = "Healthcheck test command"
+  type        = list(string)
+  default     = []
+}
+
+variable "healthcheck_interval" {
+  description = "Healthcheck interval (e.g., 30s)"
+  type        = string
+  default     = "30s"
+}
+
+variable "healthcheck_timeout" {
+  description = "Healthcheck timeout (e.g., 10s)"
+  type        = string
+  default     = "10s"
+}
+
+variable "healthcheck_retries" {
+  description = "Healthcheck retries"
+  type        = number
+  default     = 3
+}
+
+variable "healthcheck_start_period" {
+  description = "Healthcheck start period (e.g., 10s)"
+  type        = string
+  default     = "10s"
+}
