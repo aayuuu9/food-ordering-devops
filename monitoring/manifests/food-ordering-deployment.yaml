@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: food-ordering-app
+  namespace: default
+  labels:
+    app: food-ordering
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: food-ordering
+  template:
+    metadata:
+      labels:
+        app: food-ordering
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "5000"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: food-ordering
+          image: aayuuu9/food-ordering:latest
+          ports:
+            - containerPort: 5000
+              name: http
+          env:
+            - name: DATABASE_URL
+              value: "postgresql+psycopg2://food:food@food-ordering-db:5432/fooddb"
+            - name: SECRET_KEY
+              value: "change-me-in-production"
+            - name: FLASK_ENV
+              value: "production"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: food-ordering-app
+  namespace: default
+  labels:
+    app: food-ordering
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "5000"
+    prometheus.io/path: "/metrics"
+spec:
+  selector:
+    app: food-ordering
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000
+  type: ClusterIP
