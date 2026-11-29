@@ -15,5 +15,5 @@ output "ports" {
 
 output "volume_id" {
   description = "ID of the created volume"
-  value       = docker_volume.this[0].id
+  value       = var.create_volume ? docker_volume.this[0].id : null
 }
