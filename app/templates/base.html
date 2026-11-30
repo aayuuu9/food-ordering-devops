@@ -3,29 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Foodie Express{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <title>Food Ordering</title>
+  <style>
+    body{font-family:system-ui,sans-serif;margin:0;background:#faf7f2;color:#222}
+    nav{background:#c0392b;padding:12px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+    nav a,nav span{color:#fff;text-decoration:none}
+    nav .brand{font-weight:700;margin-right:auto}
+    main{max-width:760px;margin:20px auto;padding:0 16px}
+    .card{background:#fff;border-radius:8px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px #0002;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    input,button{padding:8px;border-radius:6px;border:1px solid #bbb;font-size:1rem}
+    input[type=number]{width:64px}
+    button{background:#c0392b;color:#fff;border:0;cursor:pointer}
+    .flash{background:#fff3cd;padding:10px;border-radius:6px;margin-bottom:12px}
+    form.stack{display:flex;flex-direction:column;gap:10px;max-width:320px}
+  </style>
 </head>
 <body>
-  <nav class="nav">
-    <a class="brand" href="{{ url_for('main.index') }}">🍽️ Foodie Express</a>
-    <a class="link" href="{{ url_for('main.index') }}">Menu</a>
+  <nav>
+    <a class="brand" href="{{ url_for('main.index') }}">Foodie Express</a>
     {% if user %}
-      <a class="link" href="{{ url_for('main.my_orders') }}">My Orders</a>
-      {% if user.is_admin %}<a class="link" href="{{ url_for('main.admin_dashboard') }}">Dashboard</a>{% endif %}
-      <span class="pill">{{ user.username }}{% if user.is_admin %} · admin{% endif %}</span>
-      <a class="link" href="{{ url_for('main.logout') }}">Logout</a>
+      <a href="{{ url_for('main.my_orders') }}">My Orders</a>
+      <span>{{ user.username }}{% if user.is_admin %} (admin){% endif %}</span>
+      <a href="{{ url_for('main.logout') }}">Logout</a>
     {% else %}
-      <a class="link" href="{{ url_for('main.login') }}">Login</a>
-      <a class="link" href="{{ url_for('main.register') }}">Register</a>
+      <a href="{{ url_for('main.login') }}">Login</a>
+      <a href="{{ url_for('main.register') }}">Register</a>
     {% endif %}
-    <button class="icon-btn" id="theme-btn" title="Toggle dark mode">🌓</button>
   </nav>
   <main>
     {% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}
     {% block content %}{% endblock %}
   </main>
-  <script>window.LOGGED_IN = {{ 'true' if user else 'false' }};</script>
-  <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>
