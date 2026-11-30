@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Foodie Express{% endblock %}
+{% block content %}
+<h2>Admin dashboard</h2>
+<div class="stats">
+  <div class="stat"><b>{{ stats.total_orders }}</b><span>Total orders</span></div>
+  <div class="stat"><b>₹{{ '%.0f'|format(stats.revenue) }}</b><span>Revenue</span></div>
+  <div class="stat"><b>{{ stats.active_orders }}</b><span>Active orders</span></div>
+  <div class="stat"><b>{{ stats.delivered_orders }}</b><span>Delivered</span></div>
+  <div class="stat"><b>{{ stats.customers }}</b><span>Users</span></div>
+  <div class="stat"><b>{{ stats.menu_items }}</b><span>Menu items</span></div>
+</div>
+
+{% if stats.top_items %}
+<div class="card"><h3>Top sellers</h3>
+  {% for t in stats.top_items %}<div class="sum"><span>{{ t.name }}</span><strong>{{ t.quantity }}</strong></div>{% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h3>Orders</h3>
+  <div class="scroll">
+  <table>
+    <tr><th>#</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th></tr>
+    {% for o in orders %}
+    <tr>
+      <td>{{ o.id }}</td><td>{{ o.customer }}</td>
+      <td>{% for i in o['items'] %}{{ i.quantity }}× {{ i.name }}{{ ', ' if not loop.last }}{% endfor %}</td>
+      <td>₹{{ '%.2f'|format(o.total) }}</td>
+      <td>
+        <select class="status-select" data-id="{{ o.id }}">
+          {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if s == o.status }}>{{ labels[s] }}</option>{% endfor %}
+        </select>
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="5" class="hint">No orders yet.</td></tr>{% endfor %}
+  </table>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Menu management</h3>
+  <form method="post" action="{{ url_for('main.admin_add_item') }}" class="form-grid">
+    <input name="name" placeholder="Name" required>
+    <input name="description" placeholder="Description">
+    <input name="price" type="number" step="0.01" min="0" placeholder="Price" required>
+    <select name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select>
+    <input name="emoji" placeholder="Emoji e.g. 🍕" maxlength="4">
+    <button class="btn" type="submit">Add item</button>
+  </form>
+  <form method="post" action="{{ url_for('main.admin_seed') }}" style="margin:12px 0">
+    <button class="btn ghost small" type="submit">Load sample menu</button>
+  </form>
+  <div class="scroll">
+  <table>
+    <tr><th></th><th>Name</th><th>Category</th><th>Price</th><th>Availability</th><th></th></tr>
+    {% for i in items %}
+    <tr>
+      <td>{{ i.emoji }}</td><td>{{ i.name }}</td><td>{{ i.category }}</td><td>₹{{ '%.0f'|format(i.price) }}</td>
+      <td>
+        <form class="inline" method="post" action="{{ url_for('main.admin_toggle_item', item_id=i.id) }}">
+          <button class="btn ghost small" type="submit">{{ 'Available' if i.available else 'Sold out' }}</button>
+        </form>
+      </td>
+      <td>
+        <form class="inline" method="post" action="{{ url_for('main.admin_delete_item', item_id=i.id) }}">
+          <button class="btn danger small" type="submit">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+</div>
+{% endblock %}

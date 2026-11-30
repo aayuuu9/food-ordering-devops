@@ -1,31 +1,51 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>Menu</h2>
-{% if user %}<form method="post" action="{{ url_for('main.place_order') }}">{% endif %}
-{% for i in items %}
-  <div class="card">
-    <div><strong>{{ i.name }}</strong> &ndash; ₹{{ '%.2f'|format(i.price) }}<br><small>{{ i.description }}</small></div>
-    {% if user %}<input type="number" min="0" value="0" name="qty_{{ i.id }}">{% endif %}
+<section class="hero">
+  <h1>Hungry? We deliver happiness.</h1>
+  <p>Fresh food, fast delivery. Use code <b>FIRST10</b> for 10% off, or <b>FEAST20</b> for 20% off orders above ₹500.</p>
+  <input class="search" id="search" type="search" placeholder="Search dishes...">
+</section>
+
+<div class="chips">
+  <button class="chip active" data-cat="All">All</button>
+  {% for c in categories %}<button class="chip" data-cat="{{ c }}">{{ c }}</button>{% endfor %}
+</div>
+
+<div class="grid" id="menu-grid">
+  {% for i in items %}
+  <article class="dish {{ '' if i.available else 'off' }}" data-id="{{ i.id }}" data-name="{{ i.name }}" data-price="{{ i.price }}" data-cat="{{ i.category }}">
+    <div class="emoji">{{ i.emoji }}</div>
+    <span class="tag">{{ i.category }}</span>
+    <h3>{{ i.name }}</h3>
+    <p>{{ i.description }}</p>
+    <div class="row">
+      <span class="price">₹{{ '%.0f'|format(i.price) }}</span>
+      <button class="btn add" {{ '' if i.available else 'disabled' }}>{{ 'Add' if i.available else 'Sold out' }}</button>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% if not items %}
+  <div class="empty">
+    <p>No dishes yet.</p>
     {% if user and user.is_admin %}
-      <button form="del{{ i.id }}" type="submit">Delete</button>
+      <form method="post" action="{{ url_for('main.admin_seed') }}"><button class="btn">Load sample menu</button></form>
     {% endif %}
   </div>
-{% else %}
-  <p>No items yet.</p>
-{% endfor %}
-{% if user %}{% if items %}<button type="submit">Place order</button>{% endif %}</form>{% endif %}
-
-{% if user and user.is_admin %}
-  {% for i in items %}
-    <form id="del{{ i.id }}" method="post" action="{{ url_for('main.admin_delete_item', item_id=i.id) }}"></form>
-  {% endfor %}
-  <h3>Add menu item</h3>
-  <form class="stack" method="post" action="{{ url_for('main.admin_add_item') }}">
-    <input name="name" placeholder="Name" required>
-    <input name="description" placeholder="Description">
-    <input name="price" type="number" step="0.01" placeholder="Price" required>
-    <button type="submit">Add</button>
-  </form>
 {% endif %}
-{% if not user %}<p><a href="{{ url_for('main.login') }}">Log in</a> to order.</p>{% endif %}
+
+<button class="btn cart-fab" id="cart-fab">🛒 Cart (<span id="cart-count">0</span>)</button>
+<aside class="cart" id="cart">
+  <header><strong>Your cart</strong><button class="icon-btn" id="cart-close">✕</button></header>
+  <div class="items" id="cart-items"></div>
+  <footer>
+    <div class="coupon"><input id="coupon" placeholder="Coupon code"><button class="btn ghost small" id="apply">Apply</button></div>
+    <div class="msg" id="coupon-msg"></div>
+    <div class="sum"><span>Subtotal</span><span id="sum-sub">₹0.00</span></div>
+    <div class="sum"><span>Discount</span><span id="sum-disc">− ₹0.00</span></div>
+    <div class="sum total"><span>Total</span><span id="sum-total">₹0.00</span></div>
+    <button class="btn" id="checkout" disabled>Place order</button>
+    {% if not user %}<div class="hint">You will be asked to log in at checkout.</div>{% endif %}
+  </footer>
+</aside>
 {% endblock %}

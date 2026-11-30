@@ -4,6 +4,7 @@ import time
 from flask import Flask, g, jsonify, render_template, request
 from flask_sqlalchemy import SQLAlchemy
 from prometheus_client import Counter, Histogram
+from sqlalchemy import inspect, text
 
 db = SQLAlchemy()
 
@@ -14,6 +15,34 @@ REQUEST_LATENCY = Histogram(
     "http_request_duration_seconds", "Request latency in seconds", ["endpoint"]
 )
 ORDERS_PLACED = Counter("orders_placed_total", "Total orders placed")
+ORDER_REVENUE = Counter("order_revenue_total", "Total revenue of placed orders")
+ORDER_STATUS_CHANGES = Counter(
+    "order_status_changes_total", "Order status transitions", ["status"]
+)
+
+# Lightweight migrations: add new columns to tables created by an older version.
+MIGRATIONS = [
+    ("menu_item", "category", "VARCHAR(40) DEFAULT 'Mains'"),
+    ("menu_item", "emoji", "VARCHAR(16) DEFAULT ''"),
+    ("menu_item", "available", "BOOLEAN DEFAULT TRUE"),
+    ("order", "coupon", "VARCHAR(20)"),
+    ("order", "discount", "FLOAT DEFAULT 0"),
+]
+
+
+def ensure_columns():
+    insp = inspect(db.engine)
+    tables = insp.get_table_names()
+    for table, column, ddl in MIGRATIONS:
+        if table not in tables:
+            continue
+        if column in [c["name"] for c in insp.get_columns(table)]:
+            continue
+        try:
+            db.session.execute(text(f'ALTER TABLE "{table}" ADD COLUMN {column} {ddl}'))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
 
 
 def create_app(config=None):
@@ -36,6 +65,7 @@ def create_app(config=None):
 
     with app.app_context():
         db.create_all()
+        ensure_columns()
     return app
 
 

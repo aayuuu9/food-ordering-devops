@@ -1,15 +1,29 @@
 {% extends "base.html" %}
+{% block title %}My Orders · Foodie Express{% endblock %}
 {% block content %}
 <h2>My Orders</h2>
+{% set flow = ['placed', 'preparing', 'out_for_delivery', 'delivered'] %}
 {% for o in orders %}
-  <div class="card">
-    <div>
-      <strong>Order #{{ o.id }}</strong> &ndash; {{ o.status }}<br>
-      {% for i in o.items %}<small>{{ i.quantity }} × {{ i.name }}</small><br>{% endfor %}
-    </div>
-    <strong>₹{{ '%.2f'|format(o.total) }}</strong>
+<div class="card order-card" data-id="{{ o.id }}">
+  <div class="order-head">
+    <strong>Order #{{ o.id }}</strong>
+    <span class="badge {{ o.status }}">{{ o.status_label }}</span>
   </div>
+  {% if o.status != 'cancelled' %}
+  <div class="steps">
+    {% for s in flow %}
+    <div class="step {{ 'done' if flow.index(o.status) >= loop.index0 else '' }}"><div class="bar"></div>{{ labels[s] }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div>
+    {% for i in o['items'] %}<div class="hint">{{ i.quantity }} × {{ i.name }}</div>{% endfor %}
+  </div>
+  <div class="sum" style="margin-top:10px"><span>
+    {% if o.coupon %}Coupon {{ o.coupon }} (− ₹{{ '%.2f'|format(o.discount) }}){% endif %}</span>
+    <strong>₹{{ '%.2f'|format(o.total) }}</strong></div>
+</div>
 {% else %}
-  <p>No orders yet.</p>
+<div class="empty">No orders yet. <a href="{{ url_for('main.index') }}">Browse the menu</a></div>
 {% endfor %}
 {% endblock %}
