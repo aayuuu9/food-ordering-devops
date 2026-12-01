@@ -17,14 +17,42 @@ pipeline {
           python3 -m venv venv
           . venv/bin/activate
           pip install -r requirements.txt
-          pytest --cov=app
+          pytest --cov=app --cov-report=xml
         '''
+      }
+    }
+
+    stage('SonarQube Analysis') {
+      steps {
+        script {
+          def scannerHome = tool 'sonar-scanner'
+          withSonarQubeEnv('sonarqube') {
+            sh "${scannerHome}/bin/sonar-scanner"
+          }
+        }
+      }
+    }
+
+    stage('Quality Gate') {
+      steps {
+        timeout(time: 5, unit: 'MINUTES') {
+          waitForQualityGate abortPipeline: false
+        }
       }
     }
 
     stage('Docker Build') {
       steps {
         sh 'docker build -t $IMAGE:$TAG -t $IMAGE:latest .'
+      }
+    }
+
+    stage('Trivy Scan') {
+      steps {
+        sh '''
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache \
+            aquasec/trivy:latest image --severity HIGH,CRITICAL --exit-code 0 --no-progress $IMAGE:$TAG
+        '''
       }
     }
 
