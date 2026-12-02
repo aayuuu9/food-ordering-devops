@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Favourites · Foodie Express{% endblock %}
+{% block content %}
+<h2>❤ Your favourites</h2>
+<div class="grid">
+  {% for i in items %}
+  <article class="dish">
+    <div class="media">
+      {% if i.image_url %}<img src="{{ i.image_url }}" alt="{{ i.name }}" loading="lazy">{% else %}<span class="ph">{{ i.emoji }}</span>{% endif %}
+    </div>
+    <div class="body">
+      <div class="title"><span class="veg {{ '' if i.is_veg else 'non' }}"></span><h3>{{ i.name }}</h3></div>
+      <p>{{ i.description }}</p>
+      <div class="row"><span class="price">₹{{ '%.0f'|format(i.price) }}</span>
+        <a class="btn small" href="{{ url_for('main.index') }}">Order</a></div>
+    </div>
+  </article>
+  {% else %}
+  <div class="empty">No favourites yet. Tap the heart on any dish.</div>
+  {% endfor %}
+</div>
+{% endblock %}

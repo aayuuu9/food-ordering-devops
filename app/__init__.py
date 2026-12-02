@@ -19,6 +19,8 @@ ORDER_REVENUE = Counter("order_revenue_total", "Total revenue of placed orders")
 ORDER_STATUS_CHANGES = Counter(
     "order_status_changes_total", "Order status transitions", ["status"]
 )
+IMAGE_UPLOADS = Counter("menu_image_uploads_total", "Menu images uploaded")
+REVIEWS_SUBMITTED = Counter("reviews_submitted_total", "Order reviews submitted")
 
 # Lightweight migrations: add new columns to tables created by an older version.
 MIGRATIONS = [
@@ -27,6 +29,18 @@ MIGRATIONS = [
     ("menu_item", "available", "BOOLEAN DEFAULT TRUE"),
     ("order", "coupon", "VARCHAR(20)"),
     ("order", "discount", "FLOAT DEFAULT 0"),
+    ("menu_item", "is_veg", "BOOLEAN DEFAULT TRUE"),
+    ("order", "subtotal", "FLOAT DEFAULT 0"),
+    ("order", "delivery_fee", "FLOAT DEFAULT 0"),
+    ("order", "tax", "FLOAT DEFAULT 0"),
+    ("order", "address", "VARCHAR(255)"),
+    ("order", "phone", "VARCHAR(20)"),
+    ("order", "note", "VARCHAR(255)"),
+    ("order", "payment_method", "VARCHAR(20) DEFAULT 'cod'"),
+    ("order", "eta_minutes", "INTEGER DEFAULT 35"),
+    ("order", "rating", "INTEGER"),
+    ("order", "review", "VARCHAR(300)"),
+    ("order_item", "menu_item_id", "INTEGER"),
 ]
 
 
@@ -51,6 +65,7 @@ def create_app(config=None):
         SECRET_KEY=os.getenv("SECRET_KEY", "dev-change-me"),
         SQLALCHEMY_DATABASE_URI=os.getenv("DATABASE_URL", "sqlite:///food.db"),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
+        MAX_CONTENT_LENGTH=6 * 1024 * 1024,
     )
     if config:
         app.config.update(config)
@@ -92,6 +107,10 @@ def register_errors(app):
     @app.errorhandler(404)
     def not_found(_):
         return respond(404, "Not found")
+
+    @app.errorhandler(413)
+    def too_large(_):
+        return respond(413, "Upload too large (max 4 MB image)")
 
     @app.errorhandler(405)
     def not_allowed(_):

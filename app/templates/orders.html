@@ -4,24 +4,55 @@
 <h2>My Orders</h2>
 {% set flow = ['placed', 'preparing', 'out_for_delivery', 'delivered'] %}
 {% for o in orders %}
-<div class="card order-card" data-id="{{ o.id }}">
+<div class="card order-card" data-id="{{ o.id }}" data-status="{{ o.status }}">
   <div class="order-head">
-    <strong>Order #{{ o.id }}</strong>
+    <div><strong>Order #{{ o.id }}</strong> <span class="hint">· {{ o.created_at[:16].replace('T', ' ') }} UTC</span></div>
     <span class="badge {{ o.status }}">{{ o.status_label }}</span>
   </div>
+
+  {% if o.status in flow and o.status != 'delivered' %}<div class="eta">🕒 Estimated delivery: ~{{ o.eta_minutes }} min</div>{% endif %}
   {% if o.status != 'cancelled' %}
   <div class="steps">
     {% for s in flow %}
-    <div class="step {{ 'done' if flow.index(o.status) >= loop.index0 else '' }}"><div class="bar"></div>{{ labels[s] }}</div>
+    <div class="step {{ 'done' if flow.index(o.status) >= loop.index0 else '' }}"><div class="bar2"></div>{{ labels[s] }}</div>
     {% endfor %}
   </div>
   {% endif %}
+
   <div>
-    {% for i in o['items'] %}<div class="hint">{{ i.quantity }} × {{ i.name }}</div>{% endfor %}
+    {% for i in o['items'] %}<div class="sum"><span>{{ i.quantity }} × {{ i.name }}</span><span>₹{{ '%.2f'|format(i.price * i.quantity) }}</span></div>{% endfor %}
+    <div class="sum hint"><span>Item total</span><span>₹{{ '%.2f'|format(o.subtotal) }}</span></div>
+    {% if o.discount %}<div class="sum hint"><span>Discount{% if o.coupon %} ({{ o.coupon }}){% endif %}</span><span>− ₹{{ '%.2f'|format(o.discount) }}</span></div>{% endif %}
+    <div class="sum hint"><span>GST</span><span>₹{{ '%.2f'|format(o.tax) }}</span></div>
+    <div class="sum hint"><span>Delivery</span><span>{{ 'FREE' if not o.delivery_fee else '₹%.2f'|format(o.delivery_fee) }}</span></div>
+    <div class="sum total"><span>Total</span><span>₹{{ '%.2f'|format(o.total) }}</span></div>
   </div>
-  <div class="sum" style="margin-top:10px"><span>
-    {% if o.coupon %}Coupon {{ o.coupon }} (− ₹{{ '%.2f'|format(o.discount) }}){% endif %}</span>
-    <strong>₹{{ '%.2f'|format(o.total) }}</strong></div>
+
+  <div class="info">
+    {% if o.address %}<div><small>Deliver to</small>{{ o.address }}</div>{% endif %}
+    {% if o.phone %}<div><small>Phone</small>{{ o.phone }}</div>{% endif %}
+    <div><small>Payment</small>{{ o.payment_label }}</div>
+    {% if o.note %}<div><small>Note</small>{{ o.note }}</div>{% endif %}
+  </div>
+
+  <div class="actions">
+    <button class="btn ghost small reorder">↻ Reorder</button>
+    {% if o.status == 'placed' %}<button class="btn danger small cancel">Cancel order</button>{% endif %}
+  </div>
+
+  {% if o.status == 'delivered' %}
+    {% if o.rating %}
+      <div style="margin-top:10px"><span class="stars">{{ '★' * o.rating }}{{ '☆' * (5 - o.rating) }}</span>
+        {% if o.review %}<div class="hint">“{{ o.review }}”</div>{% endif %}</div>
+    {% else %}
+      <div class="rate">
+        <strong>How was your order?</strong>
+        <div class="pick">{% for n in range(1, 6) %}<button data-v="{{ n }}">★</button>{% endfor %}</div>
+        <textarea rows="2" placeholder="Write a short review (optional)"></textarea>
+        <button class="btn small send-review">Submit review</button>
+      </div>
+    {% endif %}
+  {% endif %}
 </div>
 {% else %}
 <div class="empty">No orders yet. <a href="{{ url_for('main.index') }}">Browse the menu</a></div>

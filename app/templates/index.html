@@ -2,29 +2,62 @@
 {% block content %}
 <section class="hero">
   <h1>Hungry? We deliver happiness.</h1>
-  <p>Fresh food, fast delivery. Use code <b>FIRST10</b> for 10% off, or <b>FEAST20</b> for 20% off orders above ₹500.</p>
+  <p>Fresh food from our kitchen to your door. Order in a few taps and track it live.</p>
   <input class="search" id="search" type="search" placeholder="Search dishes...">
+  <div class="facts">
+    <span class="fact">⭐ {% if avg_rating %}{{ avg_rating }} ({{ rating_count }} reviews){% else %}New{% endif %}</span>
+    <span class="fact">🕒 25–40 min</span>
+    <span class="fact">🚴 Free delivery above ₹{{ '%.0f'|format(free_above) }}</span>
+  </div>
 </section>
 
-<div class="chips">
-  <button class="chip active" data-cat="All">All</button>
-  {% for c in categories %}<button class="chip" data-cat="{{ c }}">{{ c }}</button>{% endfor %}
+<div class="offers">
+  {% for code, c in coupons.items() %}
+  <button class="offer" data-code="{{ code }}"><b>{{ code }}</b><span>{{ c.label }}</span></button>
+  {% endfor %}
+</div>
+
+<div class="bar">
+  <div class="chips">
+    <button class="chip active" data-cat="All">All</button>
+    {% for c in categories %}<button class="chip" data-cat="{{ c }}">{{ icons.get(c, '🍴') }} {{ c }}</button>{% endfor %}
+    {% if user %}<button class="chip" data-fav="1">❤ Favourites</button>{% endif %}
+  </div>
+  <label class="toggle"><input type="checkbox" id="veg-only"> Veg only</label>
+  <select id="sort">
+    <option value="rec">Recommended</option>
+    <option value="pop">Most popular</option>
+    <option value="low">Price: low to high</option>
+    <option value="high">Price: high to low</option>
+  </select>
 </div>
 
 <div class="grid" id="menu-grid">
   {% for i in items %}
-  <article class="dish {{ '' if i.available else 'off' }}" data-id="{{ i.id }}" data-name="{{ i.name }}" data-price="{{ i.price }}" data-cat="{{ i.category }}">
-    <div class="emoji">{{ i.emoji }}</div>
-    <span class="tag">{{ i.category }}</span>
-    <h3>{{ i.name }}</h3>
-    <p>{{ i.description }}</p>
-    <div class="row">
-      <span class="price">₹{{ '%.0f'|format(i.price) }}</span>
-      <button class="btn add" {{ '' if i.available else 'disabled' }}>{{ 'Add' if i.available else 'Sold out' }}</button>
+  <article class="dish" data-id="{{ i.id }}" data-name="{{ i.name }}" data-price="{{ i.price }}"
+           data-cat="{{ i.category }}" data-veg="{{ 1 if i.is_veg else 0 }}"
+           data-fav="{{ 1 if i.fav else 0 }}" data-pop="{{ 1 if i.popular else 0 }}">
+    <div class="media">
+      {% if i.image_url %}<img src="{{ i.image_url }}" alt="{{ i.name }}" loading="lazy">{% else %}<span class="ph">{{ i.emoji }}</span>{% endif %}
+      {% if i.popular %}<span class="badge-pop">🔥 Popular</span>{% endif %}
+      <button class="fav {{ 'on' if i.fav }}" title="Favourite">♥</button>
+      {% if not i.available %}<div class="soldout">SOLD OUT</div>{% endif %}
+    </div>
+    <div class="body">
+      <div class="title"><span class="veg {{ '' if i.is_veg else 'non' }}" title="{{ 'Vegetarian' if i.is_veg else 'Non-vegetarian' }}"></span><h3>{{ i.name }}</h3></div>
+      <p>{{ i.description }}</p>
+      <div class="row">
+        <span class="price">₹{{ '%.0f'|format(i.price) }}</span>
+        {% if i.available %}
+        <button class="btn add">Add</button>
+        <div class="stepper"><button class="minus">−</button><span>0</span><button class="plus">+</button></div>
+        {% endif %}
+      </div>
     </div>
   </article>
   {% endfor %}
 </div>
+<div class="empty" id="no-results" style="display:none">No dishes match your filters.</div>
 {% if not items %}
   <div class="empty">
     <p>No dishes yet.</p>
@@ -34,18 +67,42 @@
   </div>
 {% endif %}
 
-<button class="btn cart-fab" id="cart-fab">🛒 Cart (<span id="cart-count">0</span>)</button>
+<button class="cartbar" id="cartbar"><span id="cb-count">0 items</span><span id="cb-total">₹0.00</span><span>View cart ›</span></button>
+<div class="overlay" id="overlay"></div>
 <aside class="cart" id="cart">
   <header><strong>Your cart</strong><button class="icon-btn" id="cart-close">✕</button></header>
-  <div class="items" id="cart-items"></div>
-  <footer>
+  <div class="scrollarea">
+    <div id="cart-items"></div>
+
+    <h4>Offers</h4>
     <div class="coupon"><input id="coupon" placeholder="Coupon code"><button class="btn ghost small" id="apply">Apply</button></div>
     <div class="msg" id="coupon-msg"></div>
-    <div class="sum"><span>Subtotal</span><span id="sum-sub">₹0.00</span></div>
-    <div class="sum"><span>Discount</span><span id="sum-disc">− ₹0.00</span></div>
-    <div class="sum total"><span>Total</span><span id="sum-total">₹0.00</span></div>
-    <button class="btn" id="checkout" disabled>Place order</button>
-    {% if not user %}<div class="hint">You will be asked to log in at checkout.</div>{% endif %}
+
+    <h4>Bill details</h4>
+    <div class="sum"><span>Item total</span><span id="b-sub">₹0.00</span></div>
+    <div class="sum" id="b-disc-row"><span>Discount</span><span id="b-disc">− ₹0.00</span></div>
+    <div class="sum"><span>GST (5%)</span><span id="b-tax">₹0.00</span></div>
+    <div class="sum"><span>Delivery fee</span><span id="b-del">₹0.00</span></div>
+    <div class="sum total"><span>To pay</span><span id="b-total">₹0.00</span></div>
+    <div class="hint">Free delivery on orders of ₹{{ '%.0f'|format(free_above) }} or more (else ₹{{ '%.0f'|format(delivery_fee) }}).</div>
+
+    <h4>Delivery details</h4>
+    <textarea id="d-address" rows="2" placeholder="Delivery address"></textarea>
+    <input id="d-phone" type="tel" placeholder="Phone number" style="margin-top:8px">
+    <input id="d-note" placeholder="Note for the kitchen (optional)" style="margin-top:8px">
+
+    <h4>Payment</h4>
+    <div class="pay">
+      {% for key, label in payment_methods.items() %}
+      <label><input type="radio" name="pay" value="{{ key }}" {{ 'checked' if loop.first }}>{{ label }}</label>
+      {% endfor %}
+    </div>
+    <div class="hint" style="margin-top:6px">Payments are simulated for this project.</div>
+  </div>
+  <footer>
+    <div class="msg" id="checkout-msg"></div>
+    <button class="btn block" id="checkout" disabled>Place order</button>
+    {% if not user %}<div class="hint" style="margin-top:6px">You will be asked to log in first.</div>{% endif %}
   </footer>
 </aside>
 {% endblock %}
