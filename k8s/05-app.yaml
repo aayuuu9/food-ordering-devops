@@ -34,7 +34,7 @@ spec:
           command: ["sh", "-c", "until nc -z db 5432; do echo waiting for db; sleep 2; done"]
       containers:
         - name: web
-          image: aayuuu9/food-ordering:latest
+          image: aayuuu9/food-ordering:4
           imagePullPolicy: Always
           securityContext:
             allowPrivilegeEscalation: false
