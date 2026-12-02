@@ -7,25 +7,37 @@
   <div class="stat"><b>₹{{ '%.0f'|format(stats.revenue) }}</b><span>Revenue</span></div>
   <div class="stat"><b>{{ stats.active_orders }}</b><span>Active orders</span></div>
   <div class="stat"><b>{{ stats.delivered_orders }}</b><span>Delivered</span></div>
+  <div class="stat"><b>{% if stats.avg_rating %}{{ stats.avg_rating }} ★{% else %}–{% endif %}</b><span>{{ stats.rating_count }} reviews</span></div>
   <div class="stat"><b>{{ stats.customers }}</b><span>Users</span></div>
-  <div class="stat"><b>{{ stats.menu_items }}</b><span>Menu items</span></div>
 </div>
 
-{% if stats.top_items %}
-<div class="card"><h3>Top sellers</h3>
-  {% for t in stats.top_items %}<div class="sum"><span>{{ t.name }}</span><strong>{{ t.quantity }}</strong></div>{% endfor %}
+<div class="two">
+  <div class="card">
+    <h3>Revenue, last 7 days</h3>
+    <div class="chart">
+      {% for d in stats.daily %}
+      <div class="col"><span>₹{{ '%.0f'|format(d.revenue) }}</span><i style="height:{{ (d.revenue / peak * 100)|round|int }}%"></i><span>{{ d.day }}</span></div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <h3>Top sellers</h3>
+    {% for t in stats.top_items %}<div class="sum"><span>{{ t.name }}</span><strong>{{ t.quantity }}</strong></div>
+    {% else %}<div class="hint">No sales yet.</div>{% endfor %}
+  </div>
 </div>
-{% endif %}
 
 <div class="card">
   <h3>Orders</h3>
   <div class="scroll">
   <table>
-    <tr><th>#</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th></tr>
+    <tr><th>#</th><th>Customer</th><th>Items</th><th>Deliver to</th><th>Pay</th><th>Total</th><th>Status</th></tr>
     {% for o in orders %}
     <tr>
       <td>{{ o.id }}</td><td>{{ o.customer }}</td>
       <td>{% for i in o['items'] %}{{ i.quantity }}× {{ i.name }}{{ ', ' if not loop.last }}{% endfor %}</td>
+      <td>{{ o.address or '' }}<br><span class="hint">{{ o.phone or '' }}</span></td>
+      <td>{{ o.payment_label }}</td>
       <td>₹{{ '%.2f'|format(o.total) }}</td>
       <td>
         <select class="status-select" data-id="{{ o.id }}">
@@ -33,19 +45,21 @@
         </select>
       </td>
     </tr>
-    {% else %}<tr><td colspan="5" class="hint">No orders yet.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="7" class="hint">No orders yet.</td></tr>{% endfor %}
   </table>
   </div>
 </div>
 
 <div class="card">
   <h3>Menu management</h3>
-  <form method="post" action="{{ url_for('main.admin_add_item') }}" class="form-grid">
+  <form method="post" action="{{ url_for('main.admin_add_item') }}" enctype="multipart/form-data" class="form-grid">
     <input name="name" placeholder="Name" required>
     <input name="description" placeholder="Description">
     <input name="price" type="number" step="0.01" min="0" placeholder="Price" required>
     <select name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select>
-    <input name="emoji" placeholder="Emoji e.g. 🍕" maxlength="4">
+    <select name="is_veg"><option value="1">Veg</option><option value="0">Non-veg</option></select>
+    <input name="emoji" placeholder="Emoji (fallback)" maxlength="4">
+    <input name="image" type="file" accept="image/*">
     <button class="btn" type="submit">Add item</button>
   </form>
   <form method="post" action="{{ url_for('main.admin_seed') }}" style="margin:12px 0">
@@ -53,16 +67,25 @@
   </form>
   <div class="scroll">
   <table>
-    <tr><th></th><th>Name</th><th>Category</th><th>Price</th><th>Availability</th><th></th></tr>
+    <tr><th>Photo</th><th>Name</th><th>Category</th><th>Price</th><th>Availability</th><th></th></tr>
     {% for i in items %}
     <tr>
-      <td>{{ i.emoji }}</td><td>{{ i.name }}</td><td>{{ i.category }}</td><td>₹{{ '%.0f'|format(i.price) }}</td>
+      <td>
+        {% if i.image_url %}<img class="thumb" src="{{ i.image_url }}" alt="">{% else %}<div class="thumb-ph">{{ i.emoji }}</div>{% endif %}
+      </td>
+      <td><span class="veg {{ '' if i.is_veg else 'non' }}"></span> {{ i.name }}</td>
+      <td>{{ i.category }}</td><td>₹{{ '%.0f'|format(i.price) }}</td>
       <td>
         <form class="inline" method="post" action="{{ url_for('main.admin_toggle_item', item_id=i.id) }}">
           <button class="btn ghost small" type="submit">{{ 'Available' if i.available else 'Sold out' }}</button>
         </form>
       </td>
       <td>
+        <form class="inline" method="post" enctype="multipart/form-data" action="{{ url_for('main.admin_upload_image', item_id=i.id) }}">
+          <label class="btn ghost small" style="display:inline-block;cursor:pointer">📷 {{ 'Change' if i.image_url else 'Upload' }}
+            <input class="auto-submit" type="file" name="image" accept="image/*" hidden>
+          </label>
+        </form>
         <form class="inline" method="post" action="{{ url_for('main.admin_delete_item', item_id=i.id) }}">
           <button class="btn danger small" type="submit">Delete</button>
         </form>
