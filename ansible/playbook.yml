@@ -1,0 +1,24 @@
+---
+- name: Setup Docker
+  hosts: docker-hosts
+  become: true
+  roles:
+    - docker
+
+- name: Setup Kubernetes tools
+  hosts: kubernetes-hosts
+  become: true
+  roles:
+    - kubernetes
+
+- name: Deploy Application
+  hosts: docker-hosts
+  become: true
+  roles:
+    - app-deploy
+
+- name: Configure Application
+  hosts: local
+  become: false
+  roles:
+    - config
