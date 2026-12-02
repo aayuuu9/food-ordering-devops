@@ -1,0 +1,21 @@
+---
+- name: Create .env file from template
+  template:
+    src: ".env.j2"
+    dest: "{{ ansible_env.HOME }}/.env"
+    mode: "0644"
+  become: false
+
+- name: Create app config directory
+  file:
+    path: "{{ ansible_env.HOME }}/app-config"
+    state: directory
+    mode: "0755"
+  become: false
+
+- name: Copy docker-compose.yml to config directory
+  copy:
+    src: "/run/media/amit-kumar-dass/DATA/food-ordering-devops/docker-compose.yml"
+    dest: "{{ ansible_env.HOME }}/app-config/docker-compose.yml"
+    mode: "0644"
+  become: false
